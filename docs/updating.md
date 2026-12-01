@@ -176,7 +176,10 @@ ever shipped; never a line the client wrote), writes the send level `low` into
 `.update-backup/{local-version}-{date}/` folder as step 3, so one restore undoes both. Read its one line
 to the client in the step 8 report, word for word. Anything it lists as "left alone" is
 theirs; anything it lists as residue is an old sentence in changed words, and the level
-cannot move until it is gone, so name it.
+cannot move until it is gone, so name it. Since 1.6.0 the same run also replaces the kit's
+one-switch CRM paragraph with the two CRM tiers (`status/crm.mjs`). It never changes
+`scopes.crm_write`: a harness that had it off keeps it off until the client says
+"automate my CRM notes" (`node status/crm.mjs set on`).
 
 **5. Prove the scripts survived the trip.** Run `node --check` on every `.mjs` file
 just fetched. A truncated download must fail here, loudly, not at 07:00 tomorrow. On

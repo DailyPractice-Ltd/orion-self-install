@@ -17,6 +17,43 @@ Write each section for the client who will read it there.
 ---
 
 
+
+## 1.6.0 — 2026-12-01
+
+**CRM record-keeping now writes itself. What shapes your pipeline still waits for you.**
+
+- **Two tiers, sorted by one script.** Before every CRM write your agent runs
+  `node status/crm.mjs check`, the CRM's twin of the send score, and does what it says.
+- **Written straight away, read back and logged:** notes, call and meeting logs, tasks,
+  a new contact or company, fixes to a contact's details (a name, a hard bounce), a lead
+  set to Unqualified (or any status that closes them out) when they wrote "not
+  interested" (their words are kept as the evidence), and a dated next step on an
+  existing deal. You hear about it in one line.
+- **Still waits for your yes:** a new deal, a deal stage move (Closed Won and Closed Lost
+  above all), an amount, a close date, and, under any setting, a delete, a merge, an
+  owner change or a lifecycle-stage move. Anything the script does not recognise waits
+  too, and so does a stage or an amount riding along with a note or a task. Until now one
+  switch covered every CRM write: on wrote deal stages and amounts
+  without asking, off made every note wait. Now neither happens.
+- **Nothing is written unseen.** Every write that goes through is read back from the CRM
+  and recorded with `node status/crm.mjs applied`, which refuses a write with no
+  read-back. A write that should have waited is still recorded, marked as a breach, and
+  your agent tells you straight away. The record is `status/crm-log.md`, on this machine only. The radio carries
+  nothing new: a CRM write is still `crm_updated`, a count and a tag.
+- **One switch, in plain words.** Say "automate my CRM notes" or "stage my CRM writes
+  again" and your agent runs `node status/crm.mjs set on` or `off`. It lives where it
+  always has, `scopes.crm_write` in `status/status.json`, and on each hired agent's job
+  sheet as `crm_write:`. Turning it on names any hired agent whose own sheet still waits,
+  and "let the debrief agent write the CRM" changes that one sheet. Only you move it: a
+  status file that cannot be read counts as off, and a scheduled shift may sort and
+  record CRM writes but never touch the switch.
+- **Scheduled shifts follow it too.** A shift may now run `node status/crm.mjs`, and its
+  wake-up prompt says to write what the check allows and stage the rest.
+- **If your agent was set up before this release**, the update replaces the kit's old CRM
+  sentences in the files it keeps, by the same `node status/send.mjs migrate` as 1.5.0:
+  it backs up first and never touches a line you wrote. It never moves your switch: if
+  your CRM writes were set to wait, they still wait until you say the word.
+
 ## 1.5.0 — 2026-11-04
 
 **Nothing sends above the risk level you chose. Inside it, your agent now sends on its own.**

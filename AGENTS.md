@@ -183,11 +183,13 @@ know why, just that the names are load-bearing; don't rename them.
    the client's own Orion agent is installed, every message to a person outside the folder
    is scored and goes, or waits for them, by rule 1 of `agent/agent-definition.md`: read
    the rule there, never restate it. A CRM write is different: it is internal and
-   reversible, so it is done, then reported in one line and logged. That is the standing
-   `crm_write` scope, set once in `status/status.json` (`scopes.crm_write`) and, for a
-   hired agent, in its job sheet. Writes that cannot be undone (deletes, merges, owner
-   changes, lifecycle-stage moves) are read back to the client and wait for their yes,
-   scope or no scope. This rule governs the *installed* agent's behaviour, and it governs
+   reversible, so record-keeping (notes, call and meeting logs, tasks, contact fixes, a
+   dated next step) is done, read back, reported in one line and logged. What shapes the
+   pipeline (a new deal, a stage, an amount, a close date) and what cannot be undone
+   (deletes, merges, owner changes, lifecycle-stage moves) is read back to the client and
+   waits for their yes. `node status/crm.mjs check` sorts each write, by rule 1 of the
+   agent definition. The switch is the standing `crm_write` scope, set once in
+   `status/status.json` (`scopes.crm_write`) and, for a hired agent, in its job sheet. This rule governs the *installed* agent's behaviour, and it governs
    you too: never call a script or API that writes to a live external account without
    telling the client first what it's about to do.
 

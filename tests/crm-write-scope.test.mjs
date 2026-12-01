@@ -67,6 +67,8 @@ test('the shift prompt does not tell the agent to stage everything, and names th
   const prompt = shiftPrompt({ folder: '/x', name: 'debrief' });
   assert.doesNotMatch(prompt, /Stage everything/);
   assert.match(prompt, /crm_write/);
+  assert.match(prompt, /node status\/crm\.mjs check allow/, 'the shift sorts each write by the tiers');
+  assert.match(prompt, /stage the rest/);
   assert.match(prompt, /send only what the risk score allows at your send level/);
 });
 
@@ -74,9 +76,9 @@ test('the product no longer stages a CRM write for approval', () => {
   const def = read('agent/agent-definition.md');
   assert.doesNotMatch(def, /CRM Update[^\n]*STAGED FOR APPROVAL/);
   assert.doesNotMatch(def, /CRM change, and\s+external communication/);
-  assert.match(def, /CRM WRITES NEED NO YES/);
+  assert.match(def, /CRM RECORD-KEEPING NEEDS NO YES/);
   assert.doesNotMatch(def, /CRM update → `debrief_completed`/);
-  assert.match(def, /never covered by\s+the scope/, 'the irreversible list stays, and is read back');
+  assert.match(def, /under any setting, a delete, a merge, an owner change or a\s+lifecycle-stage move/, 'the irreversible list stays, and is read back');
   assert.match(read('AGENTS.md'), /CRM writes need none/);
   assert.match(read('library/HIRING.md'), /crm_write: standing/);
   assert.equal(JSON.parse(read('status/status.schema-template.json')).scopes.crm_write, true);

@@ -182,7 +182,9 @@ export const SHIFT_TOOLS = Object.freeze([
   'Bash(node status/memory.mjs *)',
   'Bash(node status/radio.mjs *)',
   'Bash(node status/send.mjs *)',
-  'Bash(node status/crm.mjs *)',
+  // check and applied only: the switch (set) is the client's, never a shift's.
+  'Bash(node status/crm.mjs check *)',
+  'Bash(node status/crm.mjs applied *)',
   'Bash(echo *)',
 ]);
 

@@ -251,7 +251,9 @@ function migrate(status, { firstRun = false } = {}) {
   if (!status.scopes || typeof status.scopes !== 'object') {
     status.scopes = { crm_write: true };
   }
-  if (typeof status.scopes.crm_write !== 'boolean') status.scopes.crm_write = true;
+  // Only a missing key gains the default; a value someone wrote is theirs (status/crm.mjs reads
+  // anything but a plain true as off), so a re-run never turns staging into writing.
+  if (!('crm_write' in status.scopes)) status.scopes.crm_write = true;
   // 1.9.0 adds the send level (spec 007, K16): the one knob the client moves.
   // A fresh install starts at low; a folder with no level gains low. A folder
   // that has one is left exactly as it is.

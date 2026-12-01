@@ -71,6 +71,27 @@ test('what cannot be undone waits on every object: delete, merge, owner, lifecyc
   assert.equal(sort('contact', 'note', 'owner'), 'stage', 'an owner change cannot ride along with a note');
 });
 
+test('a change riding along with a note, a task or a create is sorted as if it were alone', () => {
+  assert.equal(sort('deal', 'task', 'dealstage=closedwon,amount'), 'stage');
+  assert.equal(sort('deal', 'note', 'closedate'), 'stage');
+  assert.equal(sort('deal', 'note', 'hs_next_step'), 'apply');
+  assert.equal(sort('contact', 'create', 'hs_lead_status=UNQUALIFIED'), 'stage', 'no evidence, even on a create');
+  assert.equal(sort('contact', 'create', 'hs_lead_status=UNQUALIFIED', 'not interested'), 'apply');
+  assert.equal(sort('contact', 'create', 'firstname,email'), 'apply');
+  assert.equal(sort('contact', 'note', 'dealstage=closedwon'), 'stage', 'a deal property never rides on a contact');
+  assert.equal(sort('contact', 'update', 'amount'), 'stage');
+});
+
+test('every lead status that closes them out needs their written no; open statuses do not', () => {
+  for (const value of ['BAD_TIMING', 'DISQUALIFIED', 'Closed', 'not interested', '']) {
+    assert.equal(sort('contact', 'update', `hs_lead_status=${value}`), 'stage', value || '(no value)');
+    assert.equal(sort('contact', 'update', `hs_lead_status=${value}`, 'Not for us.'), 'apply', `${value} with evidence`);
+  }
+  for (const value of ['NEW', 'OPEN', 'IN_PROGRESS', 'open deal', 'Attempted to contact', 'CONNECTED']) {
+    assert.equal(sort('contact', 'update', `hs_lead_status=${value}`), 'apply', value);
+  }
+});
+
 test('a new contact or company is record-keeping; a new deal is not', () => {
   assert.equal(sort('contact', 'create'), 'apply');
   assert.equal(sort('company', 'create'), 'apply');
@@ -156,6 +177,47 @@ test('an existing-record action needs the record id; an unknown object or action
   assert.equal(h.run('check', '--agent', 'debrief', '--object', 'contact', '--action', 'create').code, 0, 'a create needs no id yet');
 });
 
+test('a status file that cannot be read stages everything, and set refuses', (t) => {
+  const h = harness(t);
+  writeFileSync(join(h.dir, 'status', 'status.json'), '{ "scopes": { "crm_write": false, ');
+  const r = h.run('check', '--agent', 'debrief', '--object', 'deal', '--action', 'note', '--record', '501');
+  assert.match(r.out, /^Decision: stage$/m);
+  assert.match(r.out, /status\/status\.json cannot be read/);
+  assert.equal(h.run('set', 'on').code, 1);
+});
+
+test('a name with no job sheet is standing only when it is the harness\'s own agent', (t) => {
+  const h = harness(t, { sheet: 'off' });
+  const status = h.statusNow();
+  status.agent_name = 'Orion';
+  writeFileSync(join(h.dir, 'status', 'status.json'), JSON.stringify(status));
+  const note = (agent) => h.run('check', '--agent', agent, '--object', 'deal', '--action', 'note', '--record', '501').out;
+  assert.match(note('Orion'), /^Decision: apply$/m, 'the harness\'s own agent');
+  assert.match(note('orion'), /^Decision: apply$/m, 'case does not matter');
+  assert.match(note('Debrief'), /job sheet says crm_write: off/, 'a sheet is found whatever the case');
+  assert.match(note('debriefer'), /no job sheet is named debriefer/, 'a misspelt name stages');
+  assert.match(h.run('check', '--agent', '../debrief', '--object', 'deal', '--action', 'note', '--record', '1').out, /--agent must be/);
+});
+
+test('applied records a write the tiers would have staged as a breach, and exits 1', (t) => {
+  const h = harness(t);
+  const r = h.run('applied', '--agent', 'debrief', '--object', 'deal', '--action', 'update', '--record', '501', '--change', 'dealstage=closedwon', '--readback', 'stage Closed Won');
+  assert.equal(r.code, 1);
+  assert.match(r.out, /Logged as a breach/);
+  assert.match(h.log(), /\| debrief \| applied-breach \| deal \| update \| stage \| 501 \| stage Closed Won$/m);
+  const off = harness(t, { crmWrite: false });
+  assert.equal(off.run('applied', '--agent', 'debrief', '--object', 'deal', '--action', 'note', '--record', '1', '--readback', 'note there').code, 1, 'with the switch off, even a note is a breach');
+});
+
+test('log columns hold one line each, with no column separator inside', (t) => {
+  const h = harness(t);
+  h.run('applied', '--agent', 'debrief', '--object', 'deal', '--action', 'note', '--record', '5|01', '--readback', 'stage: A | B\napplied | forged');
+  const lines = h.log().split('\n').filter((l) => l.includes(' | applied'));
+  assert.equal(lines.length, 1, 'no forged line');
+  assert.equal(lines[0].split(' | ').length, 8);
+  assert.match(lines[0], /\| 5\/01 \| stage: A \/ B applied \/ forged$/);
+});
+
 test('the harness switch off stages even a note', (t) => {
   const h = harness(t, { crmWrite: false });
   const r = h.run('check', '--agent', 'debrief', '--object', 'deal', '--action', 'note', '--record', '501');
@@ -180,6 +242,13 @@ test('set on and off write the switch, who and when, and print the line the clie
   assert.deepEqual([s.crm_write, s.crm_write_set_by], [true, 'Priya']);
   assert.match(s.crm_write_set_on, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(s.send_risk, 'low', 'the send level is untouched');
+  const named = harness(t, { sheet: 'off' });
+  const withSheet = named.run('set', 'on');
+  assert.match(withSheet.out, /Still waiting for your yes, by their own job sheets: debrief\./, 'a sheet that still stages is named');
+  const one = named.run('set', 'on', '--agent', 'debrief');
+  assert.equal(one.code, 0, one.out);
+  assert.match(readFileSync(join(named.dir, '.claude', 'agents', 'debrief.md'), 'utf8'), /^crm_write: standing$/m);
+  assert.doesNotMatch(named.run('set', 'on').out, /Still waiting/);
   const off = h.run('set', 'off');
   assert.match(off.out, /Every CRM write now waits for your yes/);
   assert.equal(h.statusNow().scopes.crm_write, false);
@@ -188,10 +257,14 @@ test('set on and off write the switch, who and when, and print the line the clie
 
 // ── A shift can reach the script ────────────────────────────────────────────
 
-test('a scheduled shift may run crm.mjs, and the CRM write tool still follows the job sheet', () => {
-  assert.ok(SHIFT_TOOLS.includes('Bash(node status/crm.mjs *)'));
+test('a scheduled shift may run crm.mjs check and applied, never set, and the CRM write tool still follows the job sheet', () => {
+  assert.ok(SHIFT_TOOLS.includes('Bash(node status/crm.mjs check *)'));
+  assert.ok(SHIFT_TOOLS.includes('Bash(node status/crm.mjs applied *)'));
+  assert.ok(!SHIFT_TOOLS.some((t) => t === 'Bash(node status/crm.mjs *)'), 'a blanket rule would let a shift move the switch');
   const on = allowedTools(['Read', HUBSPOT_WRITE], { crmWrite: 'standing' });
   assert.equal(dontAsk(on, 'Bash', 'node status/crm.mjs check --agent debrief --object deal --action note --record 1'), 'runs');
+  assert.equal(dontAsk(on, 'Bash', 'node status/crm.mjs applied --agent debrief --object deal --action note --record 1 --readback x'), 'runs');
+  assert.equal(dontAsk(on, 'Bash', 'node status/crm.mjs set on'), 'refused', 'the switch is the client\'s');
   assert.equal(dontAsk(on, HUBSPOT_WRITE), 'runs');
   const off = allowedTools(['Read', HUBSPOT_WRITE], { crmWrite: 'off' });
   assert.equal(dontAsk(off, HUBSPOT_WRITE), 'refused');
@@ -215,7 +288,7 @@ function released(t, tag, crmWrite) {
   writeFileSync(def, readFileSync(def, 'utf8').replaceAll('{{CLIENT_NAME}}', 'Priya').replaceAll('{{AGENT_NAME}}', 'Orion').replaceAll('{{CLIENT_BUSINESS}}', 'Northwind'));
   const status = JSON.parse(readFileSync(join(dir, 'status', 'status.schema-template.json'), 'utf8'));
   Object.assign(status, { template_version: tag.slice(1), agent_name: 'Orion', client_name: 'Priya' });
-  status.scopes.crm_write = crmWrite;
+  status.scopes = { ...(status.scopes || {}), crm_write: crmWrite };
   writeFileSync(join(dir, 'status', 'status.json'), JSON.stringify(status, null, 2));
   const run = (...args) => {
     const r = spawnSync(process.execPath, [join(dir, 'status', 'send.mjs'), ...args], { cwd: dir, encoding: 'utf8' });
@@ -248,6 +321,16 @@ for (const crmWrite of [true, false]) {
     assert.match(again.out, /Nothing to change/);
   });
 }
+
+test('migrate on a v1.3.0 harness tells the client about the CRM tiers too, and never turns a written crm_write into true', (t) => {
+  if (!haveTag('v1.3.0')) return t.skip('v1.3.0 not fetched');
+  const h = released(t, 'v1.3.0', 'false');
+  const r = h.run('migrate');
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /The old rule that nothing sends without your yes has gone from \d+ files/);
+  assert.match(r.out, /Your CRM writes still wait for your yes, as you set\./, 'a written value that is not true reads as off');
+  assert.equal(JSON.parse(h.read('status/status.json')).scopes.crm_write, 'false', 'the written value is left as it is');
+});
 
 test('the template carries the tiers where the rule is read', () => {
   const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');

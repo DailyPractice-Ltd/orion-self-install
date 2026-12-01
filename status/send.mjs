@@ -696,18 +696,20 @@ function keptFiles() {
 function migrateText(rel, text) {
   let out = text;
   let changed = 0;
-  let crm = 0;
+  let crm = 0; // entries that only retire the one-switch CRM words
+  let crmAdded = 0; // send entries that also bring the CRM tiers in (a tree from before 1.4.0)
   for (const [where, oldWords, newWords] of RETIRED) {
     const applies = where.endsWith('*.md') ? rel.startsWith(where.slice(0, -4)) : rel === where;
     if (!applies) continue;
     out = out.replace(retiredRe(oldWords), (...m) => {
       changed++;
       if (CRM_TIER_OLD.has(oldWords)) crm++;
+      else if (newWords.includes(CRM_PARAGRAPH)) crmAdded++;
       const name = m.slice(1, -2).find((g) => typeof g === 'string') || '';
       return newWords.replaceAll(NAME, name);
     });
   }
-  return { text: out, changed, crm };
+  return { text: out, changed, crm, crmAdded };
 }
 
 /** Lines in the kept files that still carry the old rule in a wording this script does not know, as {file, line, text}. */
@@ -743,12 +745,12 @@ function migrate(rest) {
   const beforeStatus = readStatus();
   const backupDir = flags.backup ? join(FOLDER, flags.backup) : join(FOLDER, '.update-backup', `${beforeStatus?.template_version || 'send-risk'}-${stamp().slice(0, 10)}`);
   const replaced = [];
-  let sendChanges = 0;
+  const sendFiles = [];
   let crmChanges = 0;
   for (const rel of files) {
     const path = join(FOLDER, rel);
     const before = readFileSync(path, 'utf8');
-    let { text, changed, crm } = migrateText(rel, before);
+    let { text, changed, crm, crmAdded } = migrateText(rel, before);
     if (rel === 'agent/agent-definition.md' && changed > 0) {
       const agentName = (/^You are ([^,\n]+),/m.exec(before) || [])[1] || readStatus()?.agent_name || 'your-agent';
       text = text.replaceAll('{{AGENT_NAME}}', agentName.trim());
@@ -759,15 +761,17 @@ function migrate(rest) {
     copyFileSync(path, bk);
     writeFileSync(path, text);
     replaced.push(rel);
-    sendChanges += changed - crm;
-    crmChanges += crm;
+    if (changed - crm > 0) sendFiles.push(rel);
+    crmChanges += crm + crmAdded;
   }
 
   const status = readStatus();
   let levelWritten = false;
   if (status) {
     status.scopes = status.scopes && typeof status.scopes === 'object' ? status.scopes : { crm_write: true };
-    if (typeof status.scopes.crm_write !== 'boolean') status.scopes.crm_write = true;
+    // Only a missing key gains the 1.4.0 default. A value someone wrote stays as it is:
+    // crm.mjs reads anything but a plain true as off.
+    if (!('crm_write' in status.scopes)) status.scopes.crm_write = true;
     if (harnessLevel(status) === null) {
       status.scopes.send_risk = 'low';
       status.scopes.send_risk_set_by = 'update';
@@ -779,12 +783,14 @@ function migrate(rest) {
 
   if (replaced.length > 0) {
     console.log(`Replaced the old rule in ${replaced.length} files: ${replaced.join(', ')}. Backup: ${relative(FOLDER, backupDir)}/`);
-    if (sendChanges > 0) {
+    if (sendFiles.length > 0) {
       const level = harnessLevel(status) || 'low';
-      console.log(`Your harness now sends on its own at ${level}: ${LEVEL_SENDS[level] || 'nothing, it is paused'}. The old rule that nothing sends without your yes has gone from ${replaced.length} files; the backup is in the folder. Say 'set my risk to medium' or 'pause sending' to change it.`);
+      console.log(`Your harness now sends on its own at ${level}: ${LEVEL_SENDS[level] || 'nothing, it is paused'}. The old rule that nothing sends without your yes has gone from ${sendFiles.length} files; the backup is in the folder. Say 'set my risk to medium' or 'pause sending' to change it.`);
     }
     if (crmChanges > 0) {
-      console.log(status?.scopes?.crm_write === false
+      // Read the way crm.mjs reads it: missing counts as on, anything but a plain true is off.
+      const crmOn = !status || !status.scopes || !('crm_write' in status.scopes) || status.scopes.crm_write === true;
+      console.log(!crmOn
         ? "Your CRM writes still wait for your yes, as you set. Say 'automate my CRM notes' and notes, call logs, contact fixes and dated next steps write themselves; a new deal, a stage, an amount or a close date would still wait."
         : 'CRM record-keeping writes itself and is read back; a new deal, a stage move, an amount or a close date now waits for your yes.');
     }

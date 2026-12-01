@@ -19,9 +19,9 @@ Install the Post-Call Debrief workflow from my Orion folder.
 
 1. Read library/workflows/post-call-debrief/PACKAGE.md and adopt its chain as
    a standing procedure: when I debrief a call, produce the three labelled
-   sections (Call Summary / CRM Update / Follow-up Draft), write the CRM update and
-   report it in one line, send the follow-up by rule 1 (scored; inside my risk level it goes, otherwise it waits for my yes), and ask first only for a
-   delete, merge, owner change or lifecycle move — exactly as
+   sections (Call Summary / CRM Update / Follow-up Draft), write the CRM record-keeping
+   (note, contact fixes, a dated next step) and report it in one line, send the follow-up by rule 1 (scored; inside my risk level it goes, otherwise it waits for my yes), and ask first for a
+   new deal, a stage, an amount, a close date, a delete, a merge, an owner change or a lifecycle move, as status/crm.mjs sorts them, exactly as
    agent/agent-definition.md task 2 describes.
 2. Check the connector prerequisites first (connectors/connector-checklist.md)
    and tell me plainly which, if any, are missing.

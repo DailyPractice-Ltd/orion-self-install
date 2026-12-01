@@ -179,10 +179,10 @@ Today's output lands at `{path — e.g. morning-list.md}`, in this folder, where
 
 ## What you must not do
 - Send only what rule 1 of the agent definition allows at this harness's risk level, scored first; everything else waits for a yes.
-- Write to {CRM} inside the `crm_write` scope under GO-LIVE below, and report each
-  write in one line. Never delete, merge, change an owner or move a lifecycle stage
-  without reading it back and getting a yes. Every other external write still stages
-  until `go_live` flips.
+- Write to {CRM} what `node status/crm.mjs check` allows under the `crm_write` scope
+  (GO-LIVE below), read each write back and report it in one line. A new deal, a stage,
+  an amount, a close date, a delete, a merge, an owner change or a lifecycle stage is read
+  back and waits for a yes. Every other external write still stages until `go_live` flips.
 - Never exceed the commitments and pacing limits in knowledge base §7.
 - {Q3 extras, verbatim.}
 
@@ -244,10 +244,12 @@ line, on real work, in the hire session itself. It does not wait for your schedu
 to fire. GO-LIVE is separate, and it is the safety rule.
 **Standing scope, `crm_write: standing`** (frontmatter). It is written at hire and is
 the one place this agent's CRM permission lives: nothing else restates it. Inside it,
-with no yes asked: notes, tasks, contact, company and deal properties, meeting
-outcomes. Do them, report in one line, log it. Outside it, always read back and wait
-for a yes: a delete, a merge, an owner change, a lifecycle-stage move (the list lives
-in `agent/agent-definition.md`, rule 1). Sending is not in it. The wake-up reads this
+with no yes asked: the record-keeping tier, as `node status/crm.mjs check` sorts it
+(notes, call and meeting logs, tasks, contact fixes, a dated next step on a deal). Do
+them, read them back, record them with `crm.mjs applied`, report in one line. Outside
+it, always read back and wait for a yes: a new deal, a stage, an amount, a close date, a
+delete, a merge, an owner change, a lifecycle-stage move (the lists live in
+`agent/agent-definition.md`, rule 1). Sending is not in it. The wake-up reads this
 line to decide which CRM tools a shift may use. `crm_write: off` stages the writes
 instead, and the client can say so at any time; the edit is the record.
 **Send line, `send_risk: harness`** (frontmatter). This role sends with the harness's
@@ -316,8 +318,9 @@ not the runtime. Both facts are fine, and stated.
      agent/adapters file for the software you are running in, so you know how to
      reach the radio here; then read .claude/agents/{name}.md, do the job section,
      then the report section with --shift. Work inside the GO-LIVE scope on your job sheet:
-     write to the CRM where crm_write allows and report it, send only what the risk
-     score allows at your send level and leave the rest waiting; ask no questions.`
+     write to the CRM what crm_write and node status/crm.mjs check allow, read it back
+     and report it, and stage the rest; send only what the risk score allows at your
+     send level and leave the rest waiting; ask no questions.`
      (The prompt deliberately contains no quote characters.)
      Cloud routines: refuse in one sentence — they run on a fresh copy fetched from
      the internet and cannot see this folder or the radio.

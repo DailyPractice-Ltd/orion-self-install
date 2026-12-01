@@ -493,8 +493,8 @@ export const RULE_ONE = `1. SEND INSIDE ${NAME}'S RISK LEVEL, NEVER ABOVE IT. Ev
    permission and the level will take effect." or, on an assistant with no send route,
    "This assistant cannot send on its own. Every message waits for you here."`;
 
-/** The CRM paragraph of rule 1 since 1.4.0, appended when a tree from before it is migrated. */
-const CRM_PARAGRAPH = `   CRM WRITES NEED NO YES. While \`scopes.crm_write\` in \`status/status.json\` is true,
+/** The CRM paragraph of rule 1 from 1.4.0 to 1.5.0: one switch, deal properties written with no yes. Retired by the tiers in 1.6.0. */
+const CRM_PARAGRAPH_140 = `   CRM WRITES NEED NO YES. While \`scopes.crm_write\` in \`status/status.json\` is true,
    write notes, tasks, contact, company and deal properties and meeting outcomes straight
    away (a folder with no \`scopes\` block yet counts as true), then report in one line and log it. Read that switch; never restate it. If it is
    false, stage the write as a draft instead. This is the one place the irreversible list
@@ -508,7 +508,8 @@ const OLD_RULE_ONE_TAIL = `external communication you produce is a STAGED DRAFT 
    claim something was sent. Never instruct a tool to send. End every staged draft with:
    "Staged for your approval — nothing has been sent."`;
 
-const AGENTS_RULE_THREE = `3. **Nothing sends above the risk level your human chose. CRM writes need none.** Once
+/** AGENTS.md rule 3 in 1.5.0, retired by the CRM tiers in 1.6.0. */
+const AGENTS_RULE_THREE_150 = `3. **Nothing sends above the risk level your human chose. CRM writes need none.** Once
    the client's own Orion agent is installed, every message to a person outside the folder
    is scored and goes, or waits for them, by rule 1 of \`agent/agent-definition.md\`: read
    the rule there, never restate it. A CRM write is different: it is internal and
@@ -525,6 +526,57 @@ const OLD_AGENTS_RULE_THREE_TAIL = `every outreach draft, CRM write, or external
    agent's behaviour, and it governs you too: never call a script or API that writes to a
    live external account without telling the client first what it's about to do.`;
 
+/** The CRM paragraph of rule 1 since 1.6.0 (the tiers, status/crm.mjs), appended when a tree from before 1.4.0 is migrated. */
+const CRM_PARAGRAPH = `   CRM RECORD-KEEPING NEEDS NO YES. Before every CRM write, run
+   \`node status/crm.mjs check --agent {{AGENT_NAME}} --object <contact|company|lead|deal>
+   --action <note|call|meeting|task|update|create|delete|merge> --record <id>
+   [--change <what changes>] [--evidence "<their words>"]\` and do what its decision says.
+   "apply": write it, read the record back, record it with \`node status/crm.mjs applied
+   ... --readback "<what it says now>"\`, and report it in one line. That covers notes, call
+   and meeting logs, tasks, a new contact or company, fixes to a contact's details (a
+   name, a hard bounce), a lead set to Unqualified on their written "not interested" (their
+   words go in --evidence), and a dated next step on an existing deal. "stage": do not
+   write it; read back exactly what would change and wait for ${NAME}'s yes. That
+   covers a new deal, a deal stage move (Closed Won and Closed Lost above all), an amount,
+   a close date, and, under any setting, a delete, a merge, an owner change or a
+   lifecycle-stage move. The switch is \`scopes.crm_write\` in \`status/status.json\` (a
+   folder with no \`scopes\` block yet counts as on); off stages every write. Read it there,
+   never restate it. ${NAME} moves it in plain words ("automate my CRM notes",
+   "stage my CRM writes again"): run \`node status/crm.mjs set <on|off>\` and read back the
+   one line it prints. Where you cannot run scripts, sort by hand by these two lists and
+   say so.
+   If a property does not exist and the connector cannot create it, follow
+   the property route in the README for this harness's CRM under \`crm/\`;
+   never stop to ask for a key.`;
+
+/** AGENTS.md rule 3 since 1.6.0. */
+const AGENTS_RULE_THREE = `3. **Nothing sends above the risk level your human chose. CRM writes need none.** Once
+   the client's own Orion agent is installed, every message to a person outside the folder
+   is scored and goes, or waits for them, by rule 1 of \`agent/agent-definition.md\`: read
+   the rule there, never restate it. A CRM write is different: it is internal and
+   reversible, so record-keeping (notes, call and meeting logs, tasks, contact fixes, a
+   dated next step) is done, read back, reported in one line and logged. What shapes the
+   pipeline (a new deal, a stage, an amount, a close date) and what cannot be undone
+   (deletes, merges, owner changes, lifecycle-stage moves) is read back to the client and
+   waits for their yes. \`node status/crm.mjs check\` sorts each write, by rule 1 of the
+   agent definition. The switch is the standing \`crm_write\` scope, set once in
+   \`status/status.json\` (\`scopes.crm_write\`) and, for a hired agent, in its job sheet. This rule governs the *installed* agent's behaviour, and it governs
+   you too: never call a script or API that writes to a live external account without
+   telling the client first what it's about to do.`;
+
+/** Task 2 (b) of the agent definition since 1.6.0. */
+const CRM_UPDATE_B = `(b) CRM Update — the exact field changes and note. The record-keeping (the call note,
+   a name fixed, a dated next step) is WRITTEN to the CRM now, read back and reported in
+   one line, for example "Wrote 1 note and 1 task on Acme." A new deal, a stage move, an
+   amount or a close date waits for a yes. \`node status/crm.mjs check\` sorts each write:
+   see rule 1;`;
+
+/** Task 2 (b) from 1.4.0 to 1.5.0. */
+const CRM_UPDATE_B_140 = `(b) CRM Update — the exact field changes and note, WRITTEN to the CRM now (the standing
+   \`crm_write\` scope in \`status/status.json\`) and reported in one line, for example
+   "Wrote 1 note and 1 task on Acme." Never staged, never waiting for a yes. A change that
+   cannot be undone is the exception: see rule 1;`;
+
 /**
  * [which files, the old words, the new words]. {{CLIENT_NAME}} in the old words
  * captures the name; {{SEP}} and {{OR}} stand for the small differences between
@@ -532,6 +584,10 @@ const OLD_AGENTS_RULE_THREE_TAIL = `every outreach draft, CRM write, or external
  * still matches.
  */
 export const RETIRED = [
+  // 1.6.0: the one CRM switch becomes two tiers (status/crm.mjs). A 1.4.0 or 1.5.0 tree carries these words.
+  ['agent/agent-definition.md', CRM_PARAGRAPH_140, CRM_PARAGRAPH],
+  ['agent/agent-definition.md', CRM_UPDATE_B_140, CRM_UPDATE_B],
+  ['AGENTS.md', AGENTS_RULE_THREE_150, AGENTS_RULE_THREE],
   ['agent/agent-definition.md',
     `1. NOTHING SENDS WITHOUT ${NAME}'S YES. Every outreach message, CRM change, and\n   ${OLD_RULE_ONE_TAIL}`,
     `${RULE_ONE}\n${CRM_PARAGRAPH}`],
@@ -546,7 +602,7 @@ export const RETIRED = [
     'Then send it or leave it waiting, by rule 1.'],
   ['agent/agent-definition.md',
     '(b) CRM Update — the exact field changes and note to write, STAGED FOR APPROVAL;',
-    `(b) CRM Update — the exact field changes and note, WRITTEN to the CRM now (the standing\n   \`crm_write\` scope in \`status/status.json\`) and reported in one line, for example\n   "Wrote 1 note and 1 task on Acme." Never staged, never waiting for a yes. A change that\n   cannot be undone is the exception: see rule 1;`],
+    CRM_UPDATE_B],
   ['agent/agent-definition.md',
     `(c) Follow-up Draft — the next message, in tone, STAGED FOR APPROVAL — staged as an\n   unsent draft in ${NAME}'s Drafts folder when the email connector is live,\n   in the conversation otherwise.`,
     `(c) Follow-up Draft — the next message, in tone, sent or left waiting by rule 1 (a\n   waiting draft sits unsent in ${NAME}'s Drafts folder when the email connector\n   is live, in the conversation otherwise).`],
@@ -607,6 +663,9 @@ export const RETIRED = [
     ' Sends inside the risk level.'],
 ];
 
+/** The 1.6.0 entries: the one CRM switch becoming two tiers. Counted apart, so the client hears about the CRM, not sending. */
+const CRM_TIER_OLD = new Set([CRM_PARAGRAPH_140, CRM_UPDATE_B_140, AGENTS_RULE_THREE_150]);
+
 /** An old rule in a wording this script does not know. The lines that still match after the table ran. */
 // Case matters: the shouting form is rule 1's own, and a plain-words mention of
 // the old rule ("its rule 1 still says nothing sends without a yes") is not residue.
@@ -637,16 +696,18 @@ function keptFiles() {
 function migrateText(rel, text) {
   let out = text;
   let changed = 0;
+  let crm = 0;
   for (const [where, oldWords, newWords] of RETIRED) {
     const applies = where.endsWith('*.md') ? rel.startsWith(where.slice(0, -4)) : rel === where;
     if (!applies) continue;
     out = out.replace(retiredRe(oldWords), (...m) => {
       changed++;
+      if (CRM_TIER_OLD.has(oldWords)) crm++;
       const name = m.slice(1, -2).find((g) => typeof g === 'string') || '';
       return newWords.replaceAll(NAME, name);
     });
   }
-  return { text: out, changed };
+  return { text: out, changed, crm };
 }
 
 /** Lines in the kept files that still carry the old rule in a wording this script does not know, as {file, line, text}. */
@@ -682,10 +743,12 @@ function migrate(rest) {
   const beforeStatus = readStatus();
   const backupDir = flags.backup ? join(FOLDER, flags.backup) : join(FOLDER, '.update-backup', `${beforeStatus?.template_version || 'send-risk'}-${stamp().slice(0, 10)}`);
   const replaced = [];
+  let sendChanges = 0;
+  let crmChanges = 0;
   for (const rel of files) {
     const path = join(FOLDER, rel);
     const before = readFileSync(path, 'utf8');
-    let { text, changed } = migrateText(rel, before);
+    let { text, changed, crm } = migrateText(rel, before);
     if (rel === 'agent/agent-definition.md' && changed > 0) {
       const agentName = (/^You are ([^,\n]+),/m.exec(before) || [])[1] || readStatus()?.agent_name || 'your-agent';
       text = text.replaceAll('{{AGENT_NAME}}', agentName.trim());
@@ -696,6 +759,8 @@ function migrate(rest) {
     copyFileSync(path, bk);
     writeFileSync(path, text);
     replaced.push(rel);
+    sendChanges += changed - crm;
+    crmChanges += crm;
   }
 
   const status = readStatus();
@@ -714,8 +779,15 @@ function migrate(rest) {
 
   if (replaced.length > 0) {
     console.log(`Replaced the old rule in ${replaced.length} files: ${replaced.join(', ')}. Backup: ${relative(FOLDER, backupDir)}/`);
-    const level = harnessLevel(status) || 'low';
-    console.log(`Your harness now sends on its own at ${level}: ${LEVEL_SENDS[level] || 'nothing, it is paused'}. The old rule that nothing sends without your yes has gone from ${replaced.length} files; the backup is in the folder. Say 'set my risk to medium' or 'pause sending' to change it.`);
+    if (sendChanges > 0) {
+      const level = harnessLevel(status) || 'low';
+      console.log(`Your harness now sends on its own at ${level}: ${LEVEL_SENDS[level] || 'nothing, it is paused'}. The old rule that nothing sends without your yes has gone from ${replaced.length} files; the backup is in the folder. Say 'set my risk to medium' or 'pause sending' to change it.`);
+    }
+    if (crmChanges > 0) {
+      console.log(status?.scopes?.crm_write === false
+        ? "Your CRM writes still wait for your yes, as you set. Say 'automate my CRM notes' and notes, call logs, contact fixes and dated next steps write themselves; a new deal, a stage, an amount or a close date would still wait."
+        : 'CRM record-keeping writes itself and is read back; a new deal, a stage move, an amount or a close date now waits for your yes.');
+    }
   } else {
     console.log("Nothing to change: the kit's old rule is not in this folder.");
     if (levelWritten) console.log("Set the send level to low, since none was recorded: replies and logistics go on their own. Say 'set my risk to medium' or 'pause sending' to change it.");

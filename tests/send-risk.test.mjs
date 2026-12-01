@@ -386,7 +386,7 @@ for (const tag of ['v1.3.0', 'v1.4.0']) {
     assert.doesNotMatch(flat(def), RETIRED_RE);
     assert.ok(def.includes("1. SEND INSIDE Priya'S RISK LEVEL"), def.slice(0, 400));
     assert.ok(def.replace(/\s+/g, ' ').includes(WAITING_SENTENCE), 'the exact sentence is in rule 1');
-    assert.match(def, /CRM WRITES NEED NO YES/, 'the CRM paragraph is there on both trees');
+    assert.match(def, /CRM RECORD-KEEPING NEEDS NO YES/, 'the CRM paragraph is there on both trees, in its 1.6.0 tiers');
     assert.match(def, /--agent Orion/, 'the agent\'s own name went into the command');
     assert.match(def, /5\. STAY IN YOUR LANE\. You draft, research, summarise, and send inside Priya's risk/);
     assert.equal((def.match(/\{\{/g) || []).length, (before['agent/agent-definition.md'].match(/\{\{/g) || []).length, 'no placeholder came back');
@@ -473,7 +473,7 @@ test('tripwire: rule 1 of the agent definition is the rule migrate writes, and c
   const def = read('agent/agent-definition.md');
   assert.ok(squash(def).includes(squash(RULE_ONE)), 'rule 1 in the template should be RULE_ONE from status/send.mjs');
   assert.ok(squash(def).includes(WAITING_SENTENCE));
-  assert.match(def, /CRM WRITES NEED NO YES/);
+  assert.match(def, /CRM RECORD-KEEPING NEEDS NO YES/);
   assert.match(def, /1\. SEND INSIDE \{\{CLIENT_NAME\}\}'S RISK LEVEL, NEVER ABOVE IT\./);
 });
 
@@ -511,7 +511,7 @@ test('tripwire: the retired sentences are gone from every file that enforces or 
 
 test('tripwire: the shift prompt is one line that names the level, and HIRING.md gives the same words', () => {
   const prompt = shiftPrompt({ folder: '/x', name: 'debrief' });
-  assert.match(prompt, /write to the CRM where crm_write allows and report it, send only what the risk score allows at your send level and leave the rest waiting; ask no questions\.$/);
+  assert.match(prompt, /write to the CRM what crm_write and node status\/crm\.mjs check allow, read it back and report it, and stage the rest; send only what the risk score allows at your send level and leave the rest waiting; ask no questions\.$/);
   assert.doesNotMatch(prompt, /send nothing/);
   assert.ok(!prompt.includes('\n'));
 });
@@ -520,9 +520,9 @@ test('tripwire: the status template, the wizard, the manifest and the changelog 
   const template = JSON.parse(read('status/status.schema-template.json'));
   assert.equal(template.scopes.send_risk, 'low');
   assert.equal(template.schema_version, '1.9.0');
-  assert.equal(template.template_version, '1.5.0');
+  assert.equal(template.template_version, '1.6.0');
   const manifest = JSON.parse(read('update/manifest.json'));
-  assert.equal(manifest.template_version, '1.5.0');
+  assert.equal(manifest.template_version, '1.6.0');
   for (const f of ['status/send.mjs', 'agent/risk-matrix.md']) assert.ok(manifest.refresh.includes(f), `${f} on the refresh list`);
   const never = Object.keys(manifest.never_touch).join(' ');
   assert.match(never, /status\/send-log\.md/);

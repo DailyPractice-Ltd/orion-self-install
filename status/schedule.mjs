@@ -79,7 +79,7 @@ export const SCHTASKS_TR_MAX = 261;
  * the agent software, so both rungs wake the agent the same way.
  */
 export function shiftPrompt({ folder, name }) {
-  return `Open ${folder} and run the ${name} shift: first open the agent/adapters file for the software you are running in, so you know how to reach the radio here; then read .claude/agents/${name}.md, do the job section, then the report section with --shift. Work inside the GO-LIVE scope on your job sheet: write to the CRM where crm_write allows and report it, send only what the risk score allows at your send level and leave the rest waiting; ask no questions.`;
+  return `Open ${folder} and run the ${name} shift: first open the agent/adapters file for the software you are running in, so you know how to reach the radio here; then read .claude/agents/${name}.md, do the job section, then the report section with --shift. Work inside the GO-LIVE scope on your job sheet: write to the CRM what crm_write and node status/crm.mjs check allow, read it back and report it, and stage the rest; send only what the risk score allows at your send level and leave the rest waiting; ask no questions.`;
 }
 
 /** Split on the commas between tools, not the ones inside Bash(a, b). */
@@ -127,9 +127,9 @@ export function jobSheetTools(jobSheet) {
 
 /**
  * The job sheet's standing CRM scope (`crm_write:` in the frontmatter), the one
- * home of that permission for a hired agent (K18). `standing` means notes,
- * tasks, properties and meeting outcomes are written and reported, not staged;
- * `off` means they stage, and so does any value that is not a plain yes. A
+ * home of that permission for a hired agent (K18). `standing` means the
+ * record-keeping tier (status/crm.mjs) is written, read back and reported, not
+ * staged; `off` means every CRM write stages, and so does any value that is not a plain yes. A
  * sheet written before the key existed counts as standing, because that is the
  * rule now. It never covers sending.
  */
@@ -182,6 +182,7 @@ export const SHIFT_TOOLS = Object.freeze([
   'Bash(node status/memory.mjs *)',
   'Bash(node status/radio.mjs *)',
   'Bash(node status/send.mjs *)',
+  'Bash(node status/crm.mjs *)',
   'Bash(echo *)',
 ]);
 

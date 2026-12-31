@@ -55,6 +55,13 @@ only those: a file you changed is kept, or the update stops before changing anyt
   full commit that is not on `main` or tagged (for example a candidate Daily
   Practice asks you to try); it installs exactly that commit's files under the same
   rules. `agent/updating.md` gives the commands.
+- **New skill: Connect on LinkedIn.** Give Orion a name and company, or a LinkedIn
+  profile link. It researches the person and the company on LinkedIn and the public web,
+  and writes an invite note of 200 characters or less, with the source of the fact it
+  used. It reads LinkedIn through your own signed-in browser, so the person may see that
+  you viewed their profile, and LinkedIn's terms restrict automated visits. Without a
+  browser tool it uses the public web only and says so. You send the invite yourself;
+  Orion only reads on LinkedIn.
 
 ### For maintainers
 

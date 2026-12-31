@@ -157,6 +157,11 @@
         "fingerprint_key": "plugins/orion/skills/prospect-research-outreach/SKILL.md"
       },
       {
+        "source": "plugins/orion/skills/connect-on-linkedin/SKILL.md",
+        "ownership": "release",
+        "fingerprint_key": "plugins/orion/skills/connect-on-linkedin/SKILL.md"
+      },
+      {
         "source": "plugins/orion/skills/apollo-enrich-phone/SKILL.md",
         "ownership": "release",
         "fingerprint_key": "plugins/orion/skills/apollo-enrich-phone/SKILL.md"

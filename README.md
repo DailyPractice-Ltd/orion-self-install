@@ -96,6 +96,9 @@ The installer includes these skills in the `orion` plugin, among others:
 
 - **[Prospect Research → Outreach](plugins/orion/skills/prospect-research-outreach/SKILL.md)** — give Orion
   a prospect to research, prepare outreach, and record the next step in your CRM.
+- **[Connect on LinkedIn](plugins/orion/skills/connect-on-linkedin/SKILL.md)** — give Orion
+  a name and company, or a profile link, for an invite note of 200 characters or less,
+  researched on LinkedIn and the public web. You send the invite yourself.
 - **[Post-Call Debrief](plugins/orion/skills/post-call-debrief/SKILL.md)** — give Orion call notes for a
   summary, CRM update, and follow-up draft.
 

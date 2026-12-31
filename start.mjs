@@ -112,7 +112,7 @@ function parseKeyedLine(line) {
 /**
  * Ask one question, by id.
  *
- * A scripted caller may answer by NAME (`code=BCDF-GHJK-LMNP`), in any order —
+ * A scripted caller may answer by NAME (`code=0123-4567-89AB-CDEF-0123-4567`), in any order —
  * that is the safe form, and the only one an AI agent should use. Positional
  * answers are still honoured for backwards compatibility, but a keyed line
  * belonging to a DIFFERENT question is never consumed positionally: that is the
@@ -353,12 +353,12 @@ async function main() {
     say('Press Start — the Orion setup wizard. Run it with:  node start.mjs');
     say('Safe to re-run anytime: it resumes from status/status.json, your bookmark file.');
     say('');
-    say('  --code BCDF-GHJK-LMNP   pair without being asked (also ORION_PAIRING_CODE)');
+    say('  --code 0123-4567-89AB-CDEF-0123-4567   pair without being asked (also ORION_PAIRING_CODE)');
     say('  --repair-radio          forget the current radio settings and pair again');
     say('  Pairing is required; legacy --checkins/skip flags cannot finish setup.');
     say('');
     say('Driving this from a script? Answer by name, in any order:');
-    say('  printf \'code=BCDF-GHJK-LMNP\\ncheckins=y\\n\' | node start.mjs');
+    say('  printf \'code=0123-4567-89AB-CDEF-0123-4567\\ncheckins=y\\n\' | node start.mjs');
     process.exit(0);
   }
 
@@ -406,7 +406,7 @@ async function main() {
     say('  • I save your setup progress and pairing securely in this folder. Your bookmark');
     say('    (status/status.json) belongs to you. A homed folder keeps its key separately.');
     say('  • I never ask you for a password or a key. The only thing you might type is');
-    say('    a short pairing code from your Daily Practice account — and it stops');
+    say('    a pairing code from your Daily Practice account — and it stops');
     say('    working the moment it\'s used.');
     say('');
     say('This takes a few minutes. Stop anytime (Ctrl+C) — running me again picks up');
@@ -538,7 +538,7 @@ async function pairingStep(status) {
     say('Daily Practice could not be reached. Check your connection. If the code was used before the reply arrived, renew it on the pairing page.'); return false;
   }
   if (response.status !== 200) {
-    say(response.status === 404 ? 'That code is expired, used, or unavailable. Renew it on the pairing page.' : response.status === 429 ? 'Too many attempts. Wait five minutes and renew your code.' : response.status === 400 ? 'That code was not accepted. Copy a fresh code from the pairing page.' : 'Daily Practice could not exchange the code. Try again shortly; renew the code if needed.'); return false;
+    say(response.status === 404 ? 'That code is used or unavailable. Copy the current code on the pairing page.' : response.status === 429 ? 'Too many attempts. Wait five minutes and try again.' : response.status === 400 ? 'That code was not accepted. Copy a fresh code from the pairing page.' : 'Daily Practice could not exchange the code. Try again shortly; renew the code if needed.'); return false;
   }
   const pack = await response.json().catch(() => null);
   const address = typeof pack?.bridge_url === 'string' ? pack.bridge_url.replace(/\/+$/,'') : '';

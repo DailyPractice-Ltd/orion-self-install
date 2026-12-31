@@ -43,7 +43,7 @@ const statusDir = join(repo, 'status');
 const FAKE_KEY = 'orion_' + 'test'.repeat(6);
 const OTHER_KEY = 'orion_' + 'other'.repeat(5);
 const HARNESS_ID = '9e6d1cbf-9d5c-4213-8c3f-b8ad95d34f62';
-const CODE = 'BCDFGHJKLMNP';
+const CODE = '0123456789ABCDEF01234567';
 const CLOUD = { CLAUDE_CODE_REMOTE: 'true' };
 
 // ── Scratch folders, a stand-in home, and a radio that writes everything down ──

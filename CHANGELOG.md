@@ -18,6 +18,8 @@ Write each section for the client who will read it there.
 **Updates now know exactly which files Orion installed in your folder, so they replace
 only those: a file you changed is kept, or the update stops before changing anything.**
 
+- **Pairing.** Orion accepts the new six groups of four digits or letters A–F from
+  your Daily Practice account. Your one-time code has no time limit.
 - **The receipt.** A fresh install records each Orion file it installed, with its
   exact contents, in `status/installed-files.json`, including installs from a branch
   or a locally edited release checkout, and the plugin catalog generated for your

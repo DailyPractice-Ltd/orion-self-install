@@ -80,12 +80,13 @@ A website-only or paste-only chat cannot run the checks: open this same folder i
 those tools to continue.
 
 1. Sign in at [Daily Practice pairing](https://www.dailypractice.world/home/pair) and
-   request a code. It works once and expires after 15 minutes; renew it there if needed.
+   copy your code. It has six groups of four characters (0–9 and A–F). It works once
+   and has no time limit. Generate a new code there if yours was compromised.
 2. Run `node start.mjs` and enter the code, or run `node start.mjs --code YOUR-CODE`. The
    wizard saves the returned credential, then checks that Daily Practice accepts this
    folder. The client never copies an install token.
 3. Setup finishes only after accepted verification and delivery of its setup report. A
-   blank, malformed, expired or used code, a failed exchange, a rejected verification or
+   blank, malformed, replaced or used code, a failed exchange, a rejected verification or
    an undelivered report keeps setup unfinished. Run `node start.mjs` again to resume
    saved answers. If an exchange succeeded but its response was lost before saving,
    request a fresh code.

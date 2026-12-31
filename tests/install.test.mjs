@@ -73,7 +73,7 @@ for (const tool of ['claude-code', 'codex']) {
       if (String(url).endsWith('/signals')) return Response.json({signal_id: 'setup-1', recorded_at: '2026-11-18T12:00:00.000Z', replay: false}, {status: 201});
       throw new Error('Unexpected route');
     };`);
-    const paired = spawnSync(process.execPath, ['--import', pathToFileURL(mock).href, join(target, 'start.mjs'), '--code', 'BCDF-GHJK-LMNP'], { encoding: 'utf8', input: '', cwd: target });
+    const paired = spawnSync(process.execPath, ['--import', pathToFileURL(mock).href, join(target, 'start.mjs'), '--code', '0123-4567-89AB-CDEF-0123-4567'], { encoding: 'utf8', input: '', cwd: target });
     assert.equal(paired.status, 0, paired.stdout + paired.stderr);
     assert.match(paired.stdout, /Step 3 of 3/);
     // Plugin readiness is separate from pairing: surfaced, never blocking, never called done.

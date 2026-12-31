@@ -42,7 +42,7 @@ test('new setup without a code pauses with self-service recovery and no handoff'
  assert.match(r.stdout,/https:\/\/www.dailypractice.world\/home\/pair/); assert.doesNotMatch(r.stdout,/your AI takes it from here/); assert.equal(h.status().sharing.pairing.last_connected_at,null);
 });
 test('exchange is saved before rejected verification and resumes without spending another code',t=>{
- const h=harness(t); const first=h.run(['--code','BCDF-GHJK-LMNP'],'reject');
+ const h=harness(t); const first=h.run(['--code','0123-4567-89AB-CDEF-0123-4567'],'reject');
  assert.equal(first.status,2,first.stdout+first.stderr);
  assert.equal(h.status().sharing.pairing.state,'exchanged');
  assert.equal(h.status().sharing.pairing.last_check,'invalid');
@@ -54,18 +54,28 @@ test('exchange is saved before rejected verification and resumes without spendin
 });
 for (const scenario of ['network','exchange-400','exchange-404','exchange-429','exchange-503','incomplete','reject','verify-network','verify-error','verify-malformed','wrong-harness']) {
  test(`setup stays resumable after ${scenario}`,t=>{
-  const h=harness(t); const r=h.run(['--code','BCDF-GHJK-LMNP'],scenario);
+  const h=harness(t); const r=h.run(['--code','0123-4567-89AB-CDEF-0123-4567'],scenario);
   assert.equal(r.status,2,r.stdout+r.stderr); assert.doesNotMatch(r.stdout,/your AI takes it from here|orion_|aaaa|secret-do-not-print/);
   assert.match(r.stdout,/node start.mjs/); assert.equal(h.status().sharing.pairing.last_connected_at,null);
  });
 }
-for(const code of ['', 'short', 'ABCD-EFGH-IJKL']) {
+test('pairing sends the compact uppercase account code to the Bridge',t=>{
+ const h=harness(t);
+ const r=h.run([], '', {ORION_PAIRING_CODE:'0123–4567 89ab-cdef-0123-4567'});
+ assert.equal(r.status,0,r.stdout+r.stderr);
+ const request=JSON.parse(readFileSync(join(h.root,'requests'),'utf8').split('\n')[0]);
+ assert.match(request.url,/\/pair$/);
+ assert.deepEqual(JSON.parse(request.body),{code:'0123456789ABCDEF01234567'});
+});
+for(const code of ['', 'short', 'BCDF-GHJK-LMNP', '0123-4567-89AB-CDEG-0123-4567', '-'.repeat(41)+'A'.repeat(24)]) {
  test(`invalid or empty code ${JSON.stringify(code)} never finishes setup`,t=>{
-  const h=harness(t); const r=h.run(['--code',code]); assert.equal(r.status,2); assert.doesNotMatch(r.stdout,/your AI takes it from here/);
+  const h=harness(t); const r=h.run(['--code',code]);
+  assert.throws(()=>readFileSync(join(h.root,'requests')), {code:'ENOENT'});
+  assert.equal(r.status,2); assert.doesNotMatch(r.stdout,/your AI takes it from here/);
  });
 }
 test('interrupted exchange resumes with saved answers and stored credential',t=>{
- const h=harness(t); assert.equal(h.run(['--code','BCDF-GHJK-LMNP'],'interrupt').status,17);
+ const h=harness(t); assert.equal(h.run(['--code','0123-4567-89AB-CDEF-0123-4567'],'interrupt').status,17);
  assert.equal(h.status().sharing.pairing.state,'exchanged'); assert.equal(h.status().machine_profile.chosen_surface,'codex');
  assert.equal(h.run().status,2); // Interrupted owner leaves a lock requiring explicit recovery.
  const owner=JSON.parse(readFileSync(join(h.root,'status/.radio-lock/owner.json')));
@@ -74,7 +84,7 @@ test('interrupted exchange resumes with saved answers and stored credential',t=>
  assert.equal(h.run().status,0); assert.equal(h.status().sharing.pairing.state,'verified');
 });
 test('homed setup keeps the credential outside status and resumes verification',t=>{
- const h=harness(t,{home:{enabled:true,branch:'main'}}); const r=h.run(['--code','BCDF-GHJK-LMNP'],'reject');
+ const h=harness(t,{home:{enabled:true,branch:'main'}}); const r=h.run(['--code','0123-4567-89AB-CDEF-0123-4567'],'reject');
  assert.equal(r.status,2); assert.equal(h.status().sharing.install_token,null);
  assert.match(readFileSync(join(h.root,'status/radio.key'),'utf8'),/^orion_/);
  assert.equal(h.run().status,0);
@@ -108,7 +118,7 @@ test('malformed pairing state stops before changing the saved machine profile',t
  assert.equal(h.run().status,2); assert.deepEqual(h.status().machine_profile,{chosen_surface:'codex',detected_at:'saved'});
 });
 test('first report failure suppresses handoff and resumes the original checkpoint exactly once',t=>{
- const h=harness(t);const first=h.run(['--code','BCDF-GHJK-LMNP'],'checkpoint-network');
+ const h=harness(t);const first=h.run(['--code','0123-4567-89AB-CDEF-0123-4567'],'checkpoint-network');
  assert.equal(first.status,2,first.stdout+first.stderr);assert.doesNotMatch(first.stdout,/your AI takes it from here/);
  const queued=JSON.parse(readFileSync(join(h.root,'status/radio-outbox.json')));assert.equal(queued.length,1);
  const resumed=h.run();assert.equal(resumed.status,0,resumed.stdout+resumed.stderr);
@@ -119,7 +129,7 @@ test('first report failure suppresses handoff and resumes the original checkpoin
 });
 for (const scenario of ['checkpoint-malformed','checkpoint-refuse']) {
  test(`first report ${scenario} stays queued and never permits handoff`,t=>{
-  const h=harness(t);const run=h.run(['--code','BCDF-GHJK-LMNP'],scenario);
+  const h=harness(t);const run=h.run(['--code','0123-4567-89AB-CDEF-0123-4567'],scenario);
   assert.equal(run.status,2,run.stdout+run.stderr);assert.doesNotMatch(run.stdout,/your AI takes it from here/);
   assert.equal(JSON.parse(readFileSync(join(h.root,'status/radio-outbox.json'))).length,1);
  });
@@ -127,7 +137,7 @@ for (const scenario of ['checkpoint-malformed','checkpoint-refuse']) {
 for (const selected of ['website-chat', 'chatgpt-app', 'claude-desktop']) {
  test(`legacy ${selected} setup hands off only to its recorded supported tool`, t => {
   const h=harness(t,{machine_profile:{chosen_surface:selected},business_name:'Saved business'});
-  const run=h.run(['--code','BCDF-GHJK-LMNP']);
+  const run=h.run(['--code','0123-4567-89AB-CDEF-0123-4567']);
   assert.equal(run.status,0,run.stdout+run.stderr);
   assert.equal(h.status().machine_profile.chosen_surface,'codex');
   assert.equal(h.status().business_name,'Saved business');
@@ -138,7 +148,7 @@ for (const selected of ['website-chat', 'chatgpt-app', 'claude-desktop']) {
 
 test('legacy unsupported surface without a recorded tool requests only executable choices', t => {
  const h=harness(t,{ai_assistant:null,machine_profile:{chosen_surface:'website-chat'},business_name:'Saved business'});
- const run=h.run(['--code','BCDF-GHJK-LMNP']);
+ const run=h.run(['--code','0123-4567-89AB-CDEF-0123-4567']);
  assert.equal(run.status,0,run.stdout+run.stderr);
  assert.ok(['codex','claude-code'].includes(h.status().machine_profile.chosen_surface));
  assert.equal(h.status().business_name,'Saved business');
@@ -153,7 +163,7 @@ test('a waiting wizard preserves another wizard pairing, checkpoint and concurre
  const a=spawn(process.execPath,['--import',pathToFileURL(join(h.root,'fetch.mjs')).href,join(h.root,'start.mjs')],{env:plainEnv({HOME:home,PATH:''}),stdio:['pipe','pipe','pipe']});
  t.after(()=>a.kill()); let output='';
  await new Promise((resolve,reject)=>{a.stdout.on('data',chunk=>{output+=chunk;if(output.includes('Type a number and press Enter'))resolve();});a.once('error',reject);a.once('exit',code=>reject(Error(`early exit ${code}: ${output}`)));});
- const b=h.run(['--code','BCDF-GHJK-LMNP'],'',{HOME:home,PATH:''}); assert.equal(b.status,0,b.stdout+b.stderr);
+ const b=h.run(['--code','0123-4567-89AB-CDEF-0123-4567'],'',{HOME:home,PATH:''}); assert.equal(b.status,0,b.stdout+b.stderr);
  const paired=h.status(); paired.business_name='Concurrent saved business'; paired.checklist.business_name_set=true;
  writeFileSync(join(h.root,'status/status.json'),JSON.stringify(paired));
  const ended=new Promise(resolve=>a.once('exit',resolve)); a.stdin.end('surface=2\n');
@@ -178,7 +188,7 @@ test('no detected app routes setup to Codex or Claude Code installation',t=>{
 });
 
 test('setup within an admitted invocation still requires its own current verification', t => {
- const h=harness(t);assert.equal(h.run(['--code','BCDF-GHJK-LMNP']).status,0);
+ const h=harness(t);assert.equal(h.run(['--code','0123-4567-89AB-CDEF-0123-4567']).status,0);
  const preload=join(h.root,'scope-setup.mjs');const count=join(h.root,'verify-count');writeFileSync(count,'0');
  writeFileSync(preload,`import {readFileSync,writeFileSync} from 'node:fs';globalThis.fetch=async()=>{const n=Number(readFileSync(${JSON.stringify(count)},'utf8'))+1;writeFileSync(${JSON.stringify(count)},String(n));if(n>=3)throw Error('offline');return new Response(JSON.stringify({status:'accepted',harness_id:'12345678-1234-1234-1234-123456789abc'}),{status:200});};`);
  const r=spawnSync(process.execPath,['--import',preload,join(h.root,'status/guard.mjs'),'run','--',process.execPath,'--import',preload,join(h.root,'start.mjs')],{cwd:h.root,input:'',encoding:'utf8',env:plainEnv()});

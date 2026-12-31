@@ -26,13 +26,9 @@ export const RADIO_URL_RE = /^https:\/\/[^\s]+$/i;
 export const HARNESS_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const INSTALL_TOKEN_RE = /^orion_[A-Za-z0-9_-]{20,}$/;
 
-/**
- * Pairing code: 12 consonants, no vowels (so it can never spell a word) and no
- * digits (so 0-vs-O and 1-vs-I cannot arise — neither half of either pair is in
- * the alphabet). Must match packages/harness/src/bridge in the mono exactly.
- */
-export const PAIRING_CODE_ALPHABET = 'BCDFGHJKLMNPQRSTVWXZ';
-export const PAIRING_CODE_LENGTH = 12;
+// Match the Daily Practice Bridge's six groups of four hexadecimal characters.
+export const PAIRING_CODE_ALPHABET = '0123456789ABCDEF';
+export const PAIRING_CODE_LENGTH = 24;
 export const PAIRING_CODE_RE = new RegExp(`^[${PAIRING_CODE_ALPHABET}]{${PAIRING_CODE_LENGTH}}$`);
 
 /** Where the radio lives. ORION_BRIDGE_URL overrides it for a local or staging test. */
@@ -54,18 +50,19 @@ export function normalizePairingCode(input) {
 }
 
 export function isPairingCode(value) {
-  return PAIRING_CODE_RE.test(normalizePairingCode(value));
+  return pairingCodeProblem(value) === null;
 }
 
 /** Plain-words reason a code was rejected, or null when it's fine. */
 export function pairingCodeProblem(input) {
+  if (typeof input === 'string' && input.length > 64) return 'That is too long to be a pairing code.';
   const code = normalizePairingCode(input);
   if (code.length === 0) return 'I didn\'t catch a code there.';
   if (code.length !== PAIRING_CODE_LENGTH) {
-    return `A pairing code is ${PAIRING_CODE_LENGTH} letters — that one has ${code.length}.`;
+    return `A pairing code is ${PAIRING_CODE_LENGTH} characters — that one has ${code.length}.`;
   }
   if (!PAIRING_CODE_RE.test(code)) {
-    return 'Pairing codes are all letters, with no vowels and no numbers — is there a 0 that should be an O, or a 1 that should be an L?';
+    return 'Use only digits 0–9 and letters A–F.';
   }
   return null;
 }

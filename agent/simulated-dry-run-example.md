@@ -18,7 +18,7 @@ The wizard detects the machine and records the supported tool. It presents:
 > Pair Orion with Daily Practice to finish setup. This lets us support your harness, deliver updates, and see when it is running. Sign in to Daily Practice to get your one-time code.
 
 Without a code it saves answers, provides the signed-in `/home/pair` route and
-stops without a day-to-day handoff. A fictional expired code behaves likewise.
+stops without a day-to-day handoff. A fictional used code behaves likewise.
 The person renews the code themselves; no support person or payment check is needed.
 The wizard exchanges it, saves its private credential, verifies the returned folder
 identity and receives acknowledgment for its setup report. Only then is the
